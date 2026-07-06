@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "314165893829",
+    "project_id": "expituni",
+    "storage_bucket": "expituni.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:314165893829:android:fee8b95fb0cf6ca18daeac",
+        "android_client_info": {
+          "package_name": "com.tunisiaexplorer.tunisia_explorer"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "314165893829-a9jf8m0bf51elc8n9t50q9roafur15n2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tunisiaexplorer.tunisia_explorer",
+            "certificate_hash": "cd82db6694433ebe6ddab1691ae7eb6e12e9c70f"
+          }
+        },
+        {
+          "client_id": "314165893829-lqvs4gkr5ks3ru9rd93onqcjd3t7f8ji.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBubuS8xovurrD6WfdmnlDn2aAj-9MWAyo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "314165893829-lqvs4gkr5ks3ru9rd93onqcjd3t7f8ji.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
