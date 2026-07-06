@@ -6,6 +6,7 @@ import 'package:tunisia_explorer/core/constants/app_colors.dart';
 import 'package:tunisia_explorer/core/providers/app_providers.dart';
 import 'package:tunisia_explorer/core/utils/app_feedback.dart';
 import 'package:tunisia_explorer/core/widgets/expituni_header.dart';
+import 'package:tunisia_explorer/features/auth/presentation/providers/auth_providers.dart';
 import '../widgets/seed_data_button.dart';
 
 /// Tableau de bord administrateur.
@@ -18,6 +19,23 @@ class AdminDashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authStateProvider).valueOrNull;
+    if (user == null || !user.isAdmin) {
+      return Scaffold(
+        backgroundColor: AppColors.surface,
+        body: SafeArea(
+          child: Column(
+            children: [
+              ExpituniHeader(showBack: true, onBack: () => context.pop()),
+              const Expanded(
+                child: Center(child: Text('Accès réservé aux administrateurs')),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     final pending = ref.watch(pendingSubmissionsProvider);
 
     return Scaffold(

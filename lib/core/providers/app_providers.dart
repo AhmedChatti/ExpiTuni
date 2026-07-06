@@ -96,6 +96,8 @@ final commentsProvider = StreamProvider.family<List<PlaceComment>, String>((ref,
 });
 
 final pendingSubmissionsProvider = StreamProvider<List<Submission>>((ref) {
+  final user = ref.watch(authStateProvider).valueOrNull;
+  if (user == null || !user.isAdmin) return Stream.value([]);
   return ref.watch(submissionsRepositoryProvider).watchPendingSubmissions();
 });
 

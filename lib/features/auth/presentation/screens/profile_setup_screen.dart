@@ -3,10 +3,11 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:tunisia_explorer/app/router/app_router.dart';
 import 'package:tunisia_explorer/core/constants/app_colors.dart';
 import 'package:tunisia_explorer/core/constants/app_sizes.dart';
+import 'package:tunisia_explorer/core/providers/profile_setup_local_provider.dart';
 import 'package:tunisia_explorer/core/providers/user_profile_repo_provider.dart';
-import 'package:tunisia_explorer/core/providers/user_profile_provider.dart';
 import 'package:tunisia_explorer/core/utils/app_feedback.dart';
 import 'package:tunisia_explorer/core/widgets/expituni_header.dart';
 import 'package:tunisia_explorer/features/auth/presentation/providers/auth_providers.dart';
@@ -106,6 +107,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     try {
       await ref.read(userProfileRepositoryProvider).completeProfileSetup(
             uid: user.uid,
+            email: user.email,
+            displayName: user.displayName,
             data: UserProfileData(
               travelerType: _travelerType,
               travelerTypeOther: _travelerType == 'other' ? _travelerOtherController.text.trim() : null,
@@ -117,10 +120,13 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
               homeCityOther: _homeCity == 'other' ? _cityOtherController.text.trim() : null,
             ),
           );
+
+      // Mark complete locally first so the router won't bounce back to setup.
+      await ref.read(profileSetupLocalProvider.notifier).markComplete();
+
       if (!mounted) return;
-      ref.invalidate(userProfileProvider);
       AppFeedback.snack(context, 'Profil personnalisé — bon voyage ! 🎉');
-      context.go('/');
+      context.go(AppRoutes.home);
     } catch (e) {
       if (mounted) {
         AppFeedback.snack(context, 'Erreur : $e', isError: true);

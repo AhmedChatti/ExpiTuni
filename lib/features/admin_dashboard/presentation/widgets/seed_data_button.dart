@@ -11,7 +11,7 @@ class SeedDataButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authStateProvider).valueOrNull;
-    if (user == null) return const SizedBox.shrink();
+    if (user == null || !user.isAdmin) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsets.all(16),

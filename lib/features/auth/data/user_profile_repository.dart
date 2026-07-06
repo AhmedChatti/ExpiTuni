@@ -95,10 +95,12 @@ class UserProfileRepository {
 
   Future<void> saveSignupFields({
     required String uid,
+    required String email,
+    required String displayName,
     required String username,
     required String dateOfBirth,
   }) async {
-    await _ensureDoc(uid);
+    await syncFromAuth(uid: uid, email: email, displayName: displayName);
     await _firestore.collection('users').doc(uid).set({
       'username': username,
       'dateOfBirth': dateOfBirth,
@@ -110,12 +112,50 @@ class UserProfileRepository {
   Future<void> completeProfileSetup({
     required String uid,
     required UserProfileData data,
+    String email = '',
+    String displayName = 'Explorer',
   }) async {
-    await _ensureDoc(uid);
+    await syncFromAuth(uid: uid, email: email, displayName: displayName);
     await _firestore.collection('users').doc(uid).set(
           data.copyWith(profileSetupComplete: true).toFirestore(),
           SetOptions(merge: true),
         );
+  }
+
+  /// Creates or updates `users/{uid}` from Firebase Auth (accounts live in Auth, profiles in Firestore).
+  Future<void> syncFromAuth({
+    required String uid,
+    required String email,
+    required String displayName,
+    String? photoUrl,
+  }) async {
+    final ref = _firestore.collection('users').doc(uid);
+    final doc = await ref.get();
+
+    if (!doc.exists) {
+      await ref.set({
+        'uid': uid,
+        'email': email,
+        'displayName': displayName,
+        'photoUrl': photoUrl,
+        'role': 'user',
+        'isPremium': false,
+        'isBanned': false,
+        'profileSetupComplete': false,
+        'preferredLanguage': 'fr',
+        'favoritesCount': 0,
+        'submissionsCount': 0,
+        'joinedAt': FieldValue.serverTimestamp(),
+      });
+      return;
+    }
+
+    await ref.set({
+      'email': email,
+      'displayName': displayName,
+      if (photoUrl != null) 'photoUrl': photoUrl,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 
   Future<void> _ensureDoc(String uid) async {

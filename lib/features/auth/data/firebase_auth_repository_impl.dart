@@ -3,8 +3,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import 'package:tunisia_explorer/core/constants/admin_config.dart';
 import 'package:tunisia_explorer/core/errors/failures.dart';
 import 'package:tunisia_explorer/core/errors/result.dart';
+import 'package:tunisia_explorer/features/admin/data/admin_service.dart';
 import 'package:tunisia_explorer/features/auth/domain/entities/app_user.dart';
 import 'package:tunisia_explorer/features/auth/domain/repositories/auth_repository.dart';
 import 'user_profile_repository.dart';
@@ -16,15 +18,18 @@ class FirebaseAuthRepositoryImpl implements AuthRepository {
     required GoogleSignIn googleSignIn,
     required FirebaseFirestore firestore,
     required UserProfileRepository userProfileRepository,
+    AdminService? adminService,
   })  : _auth = firebaseAuth,
         _googleSignIn = googleSignIn,
         _firestore = firestore,
-        _userProfileRepository = userProfileRepository;
+        _userProfileRepository = userProfileRepository,
+        _adminService = adminService ?? AdminService();
 
   final FirebaseAuth _auth;
   final GoogleSignIn _googleSignIn;
   final FirebaseFirestore _firestore;
   final UserProfileRepository _userProfileRepository;
+  final AdminService _adminService;
 
   @override
   Stream<AppUser?> authStateChanges() {
@@ -85,6 +90,8 @@ class FirebaseAuthRepositoryImpl implements AuthRepository {
       if (username != null && dateOfBirth != null) {
         await _userProfileRepository.saveSignupFields(
           uid: uid,
+          email: email.trim(),
+          displayName: name,
           username: username.trim(),
           dateOfBirth: dateOfBirth,
         );
@@ -174,11 +181,27 @@ class FirebaseAuthRepositoryImpl implements AuthRepository {
   Future<AppUser?> _mapFirebaseUser(User? user) async {
     if (user == null) return null;
 
+    await _userProfileRepository.syncFromAuth(
+      uid: user.uid,
+      email: user.email ?? '',
+      displayName: user.displayName ?? 'Explorer',
+      photoUrl: user.photoURL,
+    );
+
     var role = UserRole.user;
     var isPremium = false;
 
     try {
-      final token = await user.getIdTokenResult();
+      if (AdminConfig.isBootstrapAdmin(user.email)) {
+        final token = await user.getIdTokenResult();
+        if (token.claims?['role'] != 'admin') {
+          try {
+            await _adminService.claimAdminRole();
+          } catch (_) {}
+        }
+      }
+
+      final token = await user.getIdTokenResult(true);
       final claims = token.claims ?? {};
       if (claims['role'] == 'admin') role = UserRole.admin;
       if (claims['premium'] == true) isPremium = true;

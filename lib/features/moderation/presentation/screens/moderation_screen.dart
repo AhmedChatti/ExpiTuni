@@ -15,8 +15,24 @@ class ModerationScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final submissions = ref.watch(pendingSubmissionsProvider);
     final user = ref.watch(authStateProvider).valueOrNull;
+    if (user == null || !user.isAdmin) {
+      return Scaffold(
+        backgroundColor: AppColors.surface,
+        body: SafeArea(
+          child: Column(
+            children: [
+              ExpituniHeader(showBack: true, onBack: () => context.pop()),
+              const Expanded(
+                child: Center(child: Text('Accès réservé aux administrateurs')),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final submissions = ref.watch(pendingSubmissionsProvider);
 
     return Scaffold(
       backgroundColor: AppColors.surface,

@@ -3,32 +3,14 @@ import { onDocumentUpdated, onDocumentCreated } from "firebase-functions/v2/fire
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { setGlobalOptions } from "firebase-functions/v2";
-import * as functions from "firebase-functions/v1";
 
 setGlobalOptions({ region: "europe-west1" });
 admin.initializeApp();
 
 const db = admin.firestore();
 
-/** Create users/{uid} on first sign-up — prevents client tampering with role/isPremium. */
-export const onAuthUserCreate = functions.auth.user().onCreate(async (user) => {
-  await db.collection("users").doc(user.uid).set({
-    uid: user.uid,
-    displayName: user.displayName ?? "Explorer",
-    email: user.email ?? "",
-    photoUrl: user.photoURL ?? null,
-    role: "user",
-    isPremium: false,
-    premiumExpiresAt: null,
-    favoritesCount: 0,
-    submissionsCount: 0,
-    joinedAt: admin.firestore.FieldValue.serverTimestamp(),
-    fcmTokens: [],
-    preferredLanguage: "ar",
-    homeCity: null,
-    isBanned: false,
-  });
-});
+// User profiles are created in Firestore `users/{uid}` by the app on sign-in (syncFromAuth).
+// Firebase Authentication (Console → Authentication) holds login accounts separately.
 
 /** When admin approves a submission, copy proposedData into places. */
 export const onSubmissionUpdated = onDocumentUpdated(
@@ -193,13 +175,41 @@ export const seedSampleData = onCall(async (request) => {
   return { success: true, count: samples.length };
 });
 
-/** Grant admin custom claim — callable, restrict in production. */
+/** Grant admin custom claim — existing admins only. */
 export const setAdminRole = onCall(async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Auth required");
+  if (request.auth.token.role !== "admin") {
+    throw new HttpsError("permission-denied", "Admin only");
+  }
   const uid = request.data.uid as string;
+  if (!uid) throw new HttpsError("invalid-argument", "uid required");
   await admin.auth().setCustomUserClaims(uid, { role: "admin" });
-  await db.collection("users").doc(uid).update({ role: "admin" });
+  await db.collection("users").doc(uid).set({ role: "admin" }, { merge: true });
   return { success: true };
+});
+
+function getAdminEmails(): string[] {
+  return (process.env.ADMIN_EMAILS ?? "chattiahmedd@gmail.com")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+/** Self-claim admin for whitelisted emails (first-time setup). */
+export const claimAdminRole = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Auth required");
+  const email = (request.auth.token.email ?? "").toLowerCase();
+  const allowed = getAdminEmails();
+  if (!email || !allowed.includes(email)) {
+    throw new HttpsError(
+      "permission-denied",
+      "This account is not authorized as admin. Contact the project owner.",
+    );
+  }
+  const uid = request.auth.uid;
+  await admin.auth().setCustomUserClaims(uid, { role: "admin" });
+  await db.collection("users").doc(uid).set({ role: "admin" }, { merge: true });
+  return { success: true, email };
 });
 
 /** Sync premium claim when subscription activates. */
