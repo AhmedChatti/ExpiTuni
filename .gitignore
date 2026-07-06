@@ -44,10 +44,13 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# Local machine paths (SDK) — do not commit
-android/local.properties
-
-# Cloud Functions dependencies
+# Firebase / Node
 functions/node_modules/
 functions/lib/
-functions/.env
+
+# Secrets (keep local only)
+**/google-services.json
+**/GoogleService-Info.plist
+local.properties
+.env
+.env.*
